@@ -9,11 +9,6 @@ import {
   findPrimaryConflict,
 } from "@/lib/serviceRules";
 import { BUFFER_MINUTES } from "@/lib/bookingRules";
-import {
-  isNailSetOnlyCode,
-  isNailSetService,
-  withBlackFridayFallback,
-} from "@/lib/promoRules";
 
 // The client portal remembers the offer a client tapped "Use offer" on
 // for 24 hours, so it survives login and is applied here.
@@ -473,58 +468,25 @@ export default function Booking() {
       [form.clientServices]
     );
 
-  // Offers such as BLACKFRIDAY40 / BLACKFRIDAY30 only discount nail sets
-  // (Acrylic & Gel). Soak offs and other services stay full price.
-  const nailSetsOnlyPromo = Boolean(
-    appliedPromo &&
-      (appliedPromo.nailSetsOnly ||
-        isNailSetOnlyCode(appliedPromo.code))
-  );
-
-  const nailSetTotal = useMemo(
-    () =>
-      form.clientServices.reduce(
-        (total, services) =>
-          total +
-          calculateServicesTotal(
-            services.filter((serviceName) =>
-              isNailSetService(serviceName)
+  const discountedServiceTotal =
+    appliedPromo
+      ? appliedPromo.discountType === "percent"
+        ? Math.max(
+            0,
+            Math.round(
+              totalServiceAmount *
+                (1 - appliedPromo.discountValue / 100)
             )
-          ),
-        0
-      ),
-    [form.clientServices]
-  );
-
-  const discountBase = nailSetsOnlyPromo
-    ? nailSetTotal
-    : totalServiceAmount;
-
-  const serviceDiscountAmount = !appliedPromo
-    ? 0
-    : appliedPromo.discountType === "percent"
-    ? Math.max(
-        0,
-        discountBase -
-          Math.round(
-            discountBase *
-              (1 -
-                appliedPromo.discountValue /
-                  100)
           )
-      )
-    : Math.max(
-        0,
-        Math.min(
-          discountBase,
-          appliedPromo.discountValue
-        )
-      );
+        : Math.max(
+            0,
+            totalServiceAmount - appliedPromo.discountValue
+          )
+      : totalServiceAmount;
 
-  const discountedServiceTotal = Math.max(
+  const serviceDiscountAmount = Math.max(
     0,
-    totalServiceAmount -
-      serviceDiscountAmount
+    totalServiceAmount - discountedServiceTotal
   );
 
   // A personal free-set code waives the deposit completely.
@@ -781,21 +743,16 @@ export default function Booking() {
           },
         });
         const data = await response.json();
-        if (!cancelled) {
-          setAccountOffers(
-            withBlackFridayFallback(
-              response.ok &&
-                data?.success &&
-                Array.isArray(data.offers)
-                ? data.offers
-                : []
-            )
-          );
+        if (
+          !cancelled &&
+          response.ok &&
+          data?.success &&
+          Array.isArray(data.offers)
+        ) {
+          setAccountOffers(data.offers);
         }
       } catch (e) {
-        if (!cancelled) {
-          setAccountOffers(withBlackFridayFallback([]));
-        }
+        // Offers are optional: ignore errors.
       }
     }
 
@@ -2580,16 +2537,9 @@ export default function Booking() {
                       {offer.description}
                     </p>
                   ) : null}
-                  {offer.nailSetsOnly && (
-                    <p className="text-xs text-gold/80 mt-2">
-                      Applies to nail sets only (Acrylic &amp; Gel) — not soak
-                      offs or other services.
-                    </p>
-                  )}
                   {isApplied && (
                     <p className="text-xs text-gold/80 mt-2">
-                      Code {offer.code} is applied to your booking. Choose
-                      your nail set below.
+                      Code {offer.code} is applied to your booking.
                     </p>
                   )}
                 </div>
@@ -3169,19 +3119,6 @@ export default function Booking() {
                   applied to eligible services.
                 </p>
 
-                {nailSetsOnlyPromo && (
-                  <p
-                    className={`text-xs mt-2 ${
-                      nailSetTotal > 0
-                        ? "text-gold/80"
-                        : "text-amber-300"
-                    }`}
-                  >
-                    {nailSetTotal > 0
-                      ? `Nail sets only (Acrylic & Gel): you save R${serviceDiscountAmount} on your nail set. Soak offs and other services are full price.`
-                      : "This offer applies to nail sets only (Acrylic & Gel), not soak offs or other services. Add a nail set to use it."}
-                  </p>
-                )}
               </div>
             ) : (
               <div className="flex gap-2">

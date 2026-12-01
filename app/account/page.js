@@ -1,6 +1,5 @@
 "use client";
 
-import { withBlackFridayFallback } from "@/lib/promoRules";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -371,16 +370,11 @@ export default function AccountPage() {
       });
 
       const data = await response.json();
-      setOffers(
-        withBlackFridayFallback(
-          response.ok && data?.success && Array.isArray(data.offers)
-            ? data.offers
-            : []
-        )
-      );
+      if (response.ok && data?.success && Array.isArray(data.offers)) {
+        setOffers(data.offers);
+      }
     } catch (err) {
       console.error("Offers load error:", err);
-      setOffers(withBlackFridayFallback([]));
     } finally {
       setOffersLoading(false);
     }
@@ -969,22 +963,12 @@ export default function AccountPage() {
                       {offer.referralOffer && (
                         <span className="offer-tag">Referral</span>
                       )}
-                      {offer.accountOnly && (
-                        <span className="offer-tag">Account holders</span>
-                      )}
                     </div>
 
                     <p className="offer-desc">
                       {offer.description ||
                         `Use code ${offer.code} on your next booking.`}
                     </p>
-
-                    {offer.nailSetsOnly && (
-                      <p className="offer-note">
-                        Applies to nail sets only (Acrylic &amp; Gel) — not
-                        soak offs or other services.
-                      </p>
-                    )}
 
                     <div className="offer-code-row">
                       <code className="offer-code">{offer.code}</code>
