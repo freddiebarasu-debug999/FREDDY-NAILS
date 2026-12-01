@@ -253,9 +253,20 @@ export default function CalendarAdminPage() {
             <span className="text-xs text-[#a79a87]">Checking…</span>
           )}
           {gStatus === "connected" && (
-            <span className="rounded-full bg-[#3fae5f]/15 px-3 py-1 text-xs font-semibold text-[#8fdfa8]">
-              Connected{gEmail ? ` · ${gEmail}` : ""}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#3fae5f]/15 px-3 py-1 text-xs font-semibold text-[#8fdfa8]">
+                Connected{gEmail ? ` · ${gEmail}` : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = "/api/google-calendar/connect";
+                }}
+                className="rounded-lg border border-[#d6b36a]/40 px-3 py-1.5 text-xs font-bold text-[#d6b36a] hover:bg-[#d6b36a]/10"
+              >
+                Reconnect
+              </button>
+            </div>
           )}
           {gStatus === "disconnected" && (
             <button
@@ -269,7 +280,18 @@ export default function CalendarAdminPage() {
             </button>
           )}
           {gStatus === "error" && (
-            <span className="text-xs text-[#e39a96]">Could not check status</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-[#e39a96]">Could not check status</span>
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = "/api/google-calendar/connect";
+                }}
+                className="rounded-lg border border-[#d6b36a]/40 px-3 py-1.5 text-xs font-bold text-[#d6b36a] hover:bg-[#d6b36a]/10"
+              >
+                Reconnect
+              </button>
+            </div>
           )}
         </div>
         <p className="mt-3 text-xs text-[#6e675f]">
