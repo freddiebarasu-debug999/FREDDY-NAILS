@@ -123,7 +123,25 @@ export async function GET(request) {
       nowMinutes: localNow.minutes,
     });
 
-    return Response.json({ date, availableTimes, allSlots });
+    // Troubleshooting: add &debug=1 to the address to see how many bookings
+    // and blocked ranges the server found for the date (times only, no names).
+    const debug =
+      url.searchParams.get("debug") === "1"
+        ? {
+            build: "availability-debug-v1",
+            bookingsFound: (bookedClients || []).length,
+            bookings: (bookedClients || []).map((b) => ({
+              start: b.start,
+              end: b.end,
+              fromGoogle: Boolean(b.fromGoogle),
+              fromBooking: Boolean(b.fromBooking),
+            })),
+            blockedRangesFound: (blockedRanges || []).length,
+            blockedRanges: blockedRanges || [],
+          }
+        : undefined;
+
+    return Response.json({ date, availableTimes, allSlots, ...(debug ? { debug } : {}) });
   } catch (error) {
     console.error("Availability API error:", error);
     return Response.json({ error: "Something went wrong loading availability." }, { status: 500 });
