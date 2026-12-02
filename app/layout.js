@@ -1,4 +1,3 @@
-import { Anton, Fraunces, Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -6,35 +5,24 @@ import BookingSuccessPopup from "@/components/BookingSuccessPopup";
 import AnnouncementBanner from "@/components/AnnouncementBanner";
 import SplashScreen from "@/components/SplashScreen";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-fraunces",
-  display: "swap",
-});
+// Fonts are loaded in the visitor's browser from Google Fonts (see <head>
+// below) instead of being downloaded while the site is built. This means a
+// temporary Google Fonts problem can never make a Vercel build fail.
+const FONT_STYLES_URL =
+  "https://fonts.googleapis.com/css2" +
+  "?family=Anton" +
+  "&family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600" +
+  "&family=Inter:wght@400;500;600" +
+  "&family=Manrope:wght@400;500;600;700" +
+  "&display=swap";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-// Hero only - bold condensed headline + clean subhead
-const anton = Anton({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-anton",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-inter",
-  display: "swap",
-});
+const FONT_VARIABLES_CSS =
+  ":root{" +
+  "--font-fraunces:'Fraunces',Georgia,'Times New Roman',serif;" +
+  "--font-manrope:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
+  "--font-anton:'Anton','Archivo Black',Impact,'Arial Narrow',sans-serif;" +
+  "--font-inter:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;" +
+  "}";
 
 const SITE_URL = "https://freddynails.co.za";
 
@@ -148,7 +136,13 @@ const jsonLd = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${manrope.variable} ${anton.variable} ${inter.variable}`}>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: FONT_VARIABLES_CSS }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONT_STYLES_URL} />
+      </head>
       <body className="font-sans antialiased">
         <script
           dangerouslySetInnerHTML={{
