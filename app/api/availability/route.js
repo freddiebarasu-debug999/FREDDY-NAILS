@@ -17,6 +17,55 @@ const supabase = createClient(
   }
 );
 
+
+// ---- Troubleshooting helper (only used when the address ends in &debug=1)
+function hostOf(value) {
+  if (!value) return "not set";
+  try {
+    return new URL(value).host;
+  } catch {
+    return "invalid";
+  }
+}
+
+async function countRows(table, narrow) {
+  try {
+    let query = supabase.from(table).select("*", { count: "exact", head: true });
+    if (narrow) query = narrow(query);
+    const { count, error } = await query;
+    return error ? `error: ${error.message}` : count;
+  } catch (e) {
+    return `error: ${e?.message || e}`;
+  }
+}
+
+async function buildAvailabilityDebug(date, bookedClients, blockedRanges) {
+  return {
+    build: "availability-debug-v2",
+    date,
+    supabaseHost: hostOf(process.env.SUPABASE_URL),
+    publicSupabaseHost: hostOf(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    bookingsFound: (bookedClients || []).length,
+    bookings: (bookedClients || []).map((b) => ({
+      start: b.start,
+      end: b.end,
+      fromGoogle: Boolean(b.fromGoogle),
+      fromBooking: Boolean(b.fromBooking),
+    })),
+    blockedRangesFound: (blockedRanges || []).length,
+    blockedRanges: blockedRanges || [],
+    counts: {
+      appointments_total: await countRows("appointments"),
+      appointments_from_2026_12_01: await countRows("appointments", (q) => q.gte("booking_date", "2026-12-01")),
+      appointment_clients_total: await countRows("appointment_clients"),
+      appointment_clients_from_2026_12_01: await countRows("appointment_clients", (q) => q.gte("booking_date", "2026-12-01")),
+      appointment_clients_on_requested_date: await countRows("appointment_clients", (q) => q.eq("booking_date", date)),
+      blocked_times_total: await countRows("blocked_times"),
+      blocked_times_on_requested_date: await countRows("blocked_times", (q) => q.eq("block_date", date)),
+    },
+  };
+}
+
 function saDateTimeParts() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Johannesburg",
@@ -123,22 +172,11 @@ export async function GET(request) {
       nowMinutes: localNow.minutes,
     });
 
-    // Troubleshooting: add &debug=1 to the address to see how many bookings
-    // and blocked ranges the server found for the date (times only, no names).
+    // Troubleshooting: add &debug=1 to the address to see what the server
+    // can read from the database (counts and times only, no names).
     const debug =
       url.searchParams.get("debug") === "1"
-        ? {
-            build: "availability-debug-v1",
-            bookingsFound: (bookedClients || []).length,
-            bookings: (bookedClients || []).map((b) => ({
-              start: b.start,
-              end: b.end,
-              fromGoogle: Boolean(b.fromGoogle),
-              fromBooking: Boolean(b.fromBooking),
-            })),
-            blockedRangesFound: (blockedRanges || []).length,
-            blockedRanges: blockedRanges || [],
-          }
+        ? await buildAvailabilityDebug(date, bookedClients, blockedRanges)
         : undefined;
 
     return Response.json({ date, availableTimes, allSlots, ...(debug ? { debug } : {}) });
