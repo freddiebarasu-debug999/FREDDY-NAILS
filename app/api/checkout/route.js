@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabaseNoStore";
 import {
   OPEN_MINUTES,
   CLOSE_MINUTES,

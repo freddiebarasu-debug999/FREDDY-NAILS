@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabaseNoStore";
 
 export const dynamic = "force-dynamic";
 

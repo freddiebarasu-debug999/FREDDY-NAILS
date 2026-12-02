@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabaseNoStore";
 import { calculateAvailabilitySlots } from "@/lib/availabilitySlots";
 import { isClosedDate } from "@/lib/closedDates";
 import { getBusyForDate } from "@/lib/busyTimes";
@@ -40,27 +40,70 @@ async function countRows(table, narrow) {
 }
 
 async function buildAvailabilityDebug(date, bookedClients, blockedRanges) {
+  // 1) Same lookup the page uses, but on a brand-new connection.
+  let freshConnection = null;
+  try {
+    const fresh = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const rows = await getBusyForDate(fresh, date);
+    freshConnection = { bookingsFound: rows.length, bookings: rows.map((b) => ({ start: b.start, end: b.end })) };
+  } catch (e) {
+    freshConnection = { error: String(e?.message || e) };
+  }
+
+  // 2) Plain read of the raw rows for the date (statuses and times only).
+  let rawClientRows = null;
+  try {
+    const { data, error } = await supabase
+      .from("appointment_clients")
+      .select("booking_status, start_time, end_time")
+      .eq("booking_date", date);
+    rawClientRows = error ? { error: error.message } : data;
+  } catch (e) {
+    rawClientRows = { error: String(e?.message || e) };
+  }
+
+  let rawParentRows = null;
+  try {
+    const { data, error } = await supabase
+      .from("appointments")
+      .select("booking_status, payment_status, start_time, end_time")
+      .eq("booking_date", date);
+    rawParentRows = error ? { error: error.message } : data;
+  } catch (e) {
+    rawParentRows = { error: String(e?.message || e) };
+  }
+
+  let rawBlockedRows = null;
+  try {
+    const { data, error } = await supabase
+      .from("blocked_times")
+      .select("start_time, end_time")
+      .eq("block_date", date);
+    rawBlockedRows = error ? { error: error.message } : data;
+  } catch (e) {
+    rawBlockedRows = { error: String(e?.message || e) };
+  }
+
   return {
-    build: "availability-debug-v2",
+    build: "availability-debug-v3",
     date,
     supabaseHost: hostOf(process.env.SUPABASE_URL),
     publicSupabaseHost: hostOf(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    bookingsFound: (bookedClients || []).length,
-    bookings: (bookedClients || []).map((b) => ({
-      start: b.start,
-      end: b.end,
-      fromGoogle: Boolean(b.fromGoogle),
-      fromBooking: Boolean(b.fromBooking),
-    })),
-    blockedRangesFound: (blockedRanges || []).length,
-    blockedRanges: blockedRanges || [],
+    pageLookup: {
+      bookingsFound: (bookedClients || []).length,
+      bookings: (bookedClients || []).map((b) => ({ start: b.start, end: b.end })),
+      blockedRangesFound: (blockedRanges || []).length,
+    },
+    freshConnectionLookup: freshConnection,
+    rawClientRows,
+    rawParentRows,
+    rawBlockedRows,
     counts: {
       appointments_total: await countRows("appointments"),
-      appointments_from_2026_12_01: await countRows("appointments", (q) => q.gte("booking_date", "2026-12-01")),
       appointment_clients_total: await countRows("appointment_clients"),
-      appointment_clients_from_2026_12_01: await countRows("appointment_clients", (q) => q.gte("booking_date", "2026-12-01")),
       appointment_clients_on_requested_date: await countRows("appointment_clients", (q) => q.eq("booking_date", date)),
-      blocked_times_total: await countRows("blocked_times"),
       blocked_times_on_requested_date: await countRows("blocked_times", (q) => q.eq("block_date", date)),
     },
   };

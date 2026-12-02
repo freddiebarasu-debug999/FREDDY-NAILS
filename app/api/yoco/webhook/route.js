@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabaseNoStore";
 import { createGoogleCalendarEvent } from "@/lib/google-calendar";
 import {
   findReferrerByCode,
