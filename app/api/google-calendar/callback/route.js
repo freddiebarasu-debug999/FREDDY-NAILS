@@ -1,147 +1,65 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-function getSupabaseAdmin() {
-  const url = process.env.SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    throw new Error(
-      "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY."
-    );
-  }
-  return createClient(url, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
-}
+
 export async function GET(request) {
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
-  const state = searchParams.get("state");
-  const error = searchParams.get("error");
-  const storedState = request.cookies.get(
-    "google_calendar_oauth_state"
-  )?.value;
-  if (error) {
-    return NextResponse.redirect(
-      new URL(
-        `/admin/calendar?error=${encodeURIComponent(error)}`,
-        request.url
-      )
-    );
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  const error = url.searchParams.get("error");
+  const origin = url.origin;
+  if (error || !code) {
+    return NextResponse.redirect(`${origin}/admin/calendar?error=${encodeURIComponent(error || "no_code")}`);
   }
-  if (!code || !state || !storedState || state !== storedState) {
-    return NextResponse.redirect(
-      new URL(
-        "/admin/calendar?error=invalid_oauth_state",
-        request.url
-      )
-    );
-  }
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
-  if (!clientId || !clientSecret || !redirectUri) {
-    return NextResponse.redirect(
-      new URL(
-        "/admin/calendar?error=google_not_configured",
-        request.url
-      )
-    );
-  }
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || `${origin}/api/google-calendar/callback`;
   try {
-    const tokenResponse = await fetch(
-      "https://oauth2.googleapis.com/token",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({
-          code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
-          grant_type: "authorization_code",
-        }).toString(),
-      }
-    );
-    const tokenData = await tokenResponse.json();
-    if (!tokenResponse.ok || !tokenData.refresh_token) {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code",
+      }).toString(),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
       console.error("Google token exchange failed:", tokenData);
-      return NextResponse.redirect(
-        new URL(
-          "/admin/calendar?error=token_exchange_failed",
-          request.url
-        )
-      );
+      return NextResponse.redirect(`${origin}/admin/calendar?error=token_exchange_failed`);
     }
-    const accessToken = tokenData.access_token;
-    const calendarResponse = await fetch(
-      "https://www.googleapis.com/calendar/v3/calendars/primary",
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }
-    );
-    const calendarData = await calendarResponse.json();
-    if (!calendarResponse.ok) {
-      console.error(
-        "Google calendar lookup failed:",
-        calendarData
-      );
-      return NextResponse.redirect(
-        new URL(
-          "/admin/calendar?error=calendar_lookup_failed",
-          request.url
-        )
-      );
+    // Google ONLY returns refresh_token on a fresh consent grant.
+    // If this is missing, the reconnect did not actually re-grant - do NOT overwrite the DB with nothing.
+    if (!tokenData.refresh_token) {
+      console.error("Google returned NO refresh_token - prompt=consent was not honoured");
+      return NextResponse.redirect(`${origin}/admin/calendar?error=no_refresh_token`);
     }
-    const email = calendarData.summaryOverride || calendarData.summary;
-    const supabaseAdmin = getSupabaseAdmin();
-    const { error: dbError } = await supabaseAdmin
-      .from("google_calendar_connections")
-      .upsert(
-        {
-          provider: "google",
-          email,
-          calendar_id: "primary",
-          refresh_token: tokenData.refresh_token,
-          updated_at: new Date().toISOString(),
-        },
-        {
-          onConflict: "provider",
-        }
-      );
-    if (dbError) {
-      console.error(
-        "Failed to save Google Calendar connection:",
-        dbError
-      );
-      return NextResponse.redirect(
-        new URL(
-          "/admin/calendar?error=database_save_failed",
-          request.url
-        )
-      );
+    let email = "";
+    try {
+      const me = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      });
+      const meJson = await me.json();
+      email = meJson.email || "";
+    } catch {}
+    const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    // Replace any old connection - never keep two rows / an old revoked token
+    await supabase.from("google_calendar_connections").delete().eq("provider", "google");
+    const { error: upsertError } = await supabase.from("google_calendar_connections").insert({
+      provider: "google",
+      email,
+      calendar_id: "primary",
+      refresh_token: tokenData.refresh_token,
+      updated_at: new Date().toISOString(),
+    });
+    if (upsertError) {
+      console.error("Supabase insert failed:", upsertError);
+      return NextResponse.redirect(`${origin}/admin/calendar?error=db_save_failed`);
     }
-    const response = NextResponse.redirect(
-      new URL(
-        "/admin/calendar?connected=1",
-        request.url
-      )
-    );
-    response.cookies.delete("google_calendar_oauth_state");
-    return response;
-  } catch (error) {
-    console.error("Google Calendar callback error:", error);
-    return NextResponse.redirect(
-      new URL(
-        "/admin/calendar?error=callback_failed",
-        request.url
-      )
-    );
+    return NextResponse.redirect(`${origin}/admin/calendar?connected=1`);
+  } catch (e) {
+    console.error("Google callback failed:", e);
+    return NextResponse.redirect(`${origin}/admin/calendar?error=callback_failed`);
   }
 }
