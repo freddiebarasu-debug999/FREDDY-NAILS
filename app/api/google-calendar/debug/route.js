@@ -1,60 +1,53 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export async function GET() {
-  try {
-    const supabase = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
+export async function GET(request) {
+  const date = new URL(request.url).searchParams.get("date") || "2026-12-08";
+  const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  );
+  const { data: conn } = await supabase
+    .from("google_calendar_connections")
+    .select("email, calendar_id, refresh_token")
+    .eq("provider", "google")
+    .maybeSingle();
+  if (!conn?.refresh_token) return NextResponse.json({ ok: false, step: "no-token" });
 
-    const { data: conn, error } = await supabase
-      .from("google_calendar_connections")
-      .select("email, calendar_id, refresh_token, updated_at")
-      .eq("provider", "google")
-      .maybeSingle();
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET,
+      refresh_token: conn.refresh_token,
+      grant_type: "refresh_token",
+    }).toString(),
+  });
+  const tokenData = await tokenRes.json();
+  if (!tokenData.access_token) return NextResponse.json({ ok: false, step: "refresh", error: tokenData.error });
 
-    if (error || !conn?.refresh_token) {
-      return NextResponse.json({ ok: false, step: "load-connection", error: error?.message || "no refresh_token in DB" });
-    }
+  // Query the whole day in SAST (UTC+2) - same day the booking page uses
+  const timeMin = `${date}T00:00:00+02:00`;
+  const timeMax = `${date}T23:59:59+02:00`;
+  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=50`;
+  const evRes = await fetch(url, { headers: { Authorization: `Bearer ${tokenData.access_token}` } });
+  const evData = await evRes.json();
 
-    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: process.env.GOOGLE_CLIENT_ID,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET,
-        refresh_token: conn.refresh_token,
-        grant_type: "refresh_token",
-      }).toString(),
-    });
-    const tokenData = await tokenRes.json();
-
-    if (!tokenRes.ok || !tokenData.access_token) {
-      return NextResponse.json({ ok: false, step: "refresh", status: tokenRes.status, error: tokenData.error, error_description: tokenData.error_description, db_email: conn.email, db_updated_at: conn.updated_at });
-    }
-
-    const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(tokenData.access_token)}`);
-    const info = await infoRes.json();
-
-    const calRes = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary", {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
-    const calBody = await calRes.json().catch(() => ({}));
-
-    return NextResponse.json({
-      ok: true,
-      db_email: conn.email,
-      db_calendar_id: conn.calendar_id,
-      db_updated_at: conn.updated_at,
-      tokeninfo_scope: info.scope || null,
-      tokeninfo_expires_in: info.expires_in ?? null,
-      calendar_primary_status: calRes.status,
-      calendar_primary_error: calBody?.error?.message || null,
-      calendar_primary_summary: calBody?.summary || null,
-    });
-  } catch (e) {
-    return NextResponse.json({ ok: false, step: "exception", error: e?.message || String(e) }, { status: 500 });
-  }
+  return NextResponse.json({
+    ok: true,
+    db_email: conn.email,
+    queried: { calendar: "primary", timeMin, timeMax },
+    events_list_status: evRes.status,
+    events_found: (evData.items || []).length,
+    events: (evData.items || []).map((e) => ({
+      summary: e.summary || "(no title)",
+      start: e.start?.dateTime || e.start?.date || null,
+      end: e.end?.dateTime || e.end?.date || null,
+      status: e.status || null,
+      calendar: e.organizer?.email || null,
+    })),
+    raw_error: evData.error?.message || null,
+  });
 }
