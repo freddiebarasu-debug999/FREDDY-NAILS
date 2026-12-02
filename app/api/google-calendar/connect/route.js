@@ -7,7 +7,8 @@ export async function GET(request) {
     client_id: process.env.GOOGLE_CLIENT_ID || "",
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: "https://www.googleapis.com/auth/calendar",
+    // calendar = for availability, openid+email+profile = so Google lets us read the email for the DB row
+    scope: "https://www.googleapis.com/auth/calendar openid email profile",
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "false",
