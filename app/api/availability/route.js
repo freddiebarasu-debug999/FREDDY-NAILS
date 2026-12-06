@@ -110,6 +110,30 @@ export async function GET(request) {
       return Response.json({ error: "Unable to load availability." }, { status: 500 });
     }
 
+    // A client who started paying and came back must not be blocked by
+    // their OWN unpaid hold. The booking page remembers the hold's id and
+    // sends it as &hold=...; we only honour it while that booking is still
+    // an unpaid, pending hold (paid bookings are never released this way).
+    const holdId = String(url.searchParams.get("hold") || "").trim();
+    if (/^[0-9a-fA-F-]{36}$/.test(holdId)) {
+      try {
+        const { data: ownHold } = await supabase
+          .from("appointments")
+          .select("id")
+          .eq("id", holdId)
+          .eq("booking_status", "pending")
+          .eq("payment_status", "pending")
+          .maybeSingle();
+        if (ownHold?.id) {
+          bookedClients = (bookedClients || []).filter(
+            (b) => b.appointmentId !== holdId
+          );
+        }
+      } catch (holdError) {
+        console.error("Own hold lookup error:", holdError);
+      }
+    }
+
     // Owner-blocked time ranges.
     const blockedRanges = await getBlockedRangesForDate(supabase, date);
 

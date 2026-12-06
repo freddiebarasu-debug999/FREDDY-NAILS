@@ -67,7 +67,7 @@ const supabase = createClient(
 const DEPOSIT_PER_CLIENT = 90;
 // How long a slot is held while the client pays. Change this one number
 // to make the hold longer or shorter.
-const HOLD_MINUTES = 30;
+const HOLD_MINUTES = 45;
 const MAX_CLIENTS = 4;
 const MAX_SERVICES_PER_CLIENT = 4;
 
@@ -390,34 +390,33 @@ async function cancelExpiredPendingBookings() {
 }
 
 // When a client starts paying, we hold their slot. If they leave to check
-// their bank and come back to book again, their OWN unpaid hold would block
-// the same slot ("time is no longer available"). So before checking the
-// slot we release this client's own unpaid, still-pending holds.
+// their bank and come back to book again, their OWN unpaid hold must never
+// block them. So before checking the slot we release this client's own
+// unpaid, still-pending holds. We recognise them by the hold id the booking
+// page remembers, their account, their email, or their phone number.
 // Paid or confirmed bookings are never touched.
-async function releaseOwnUnpaidHolds({ profileId, email }) {
+async function releaseOwnUnpaidHolds({ profileId, email, phone, holdId }) {
   try {
-    const ids = new Set();
-    const select = "id, payment_status, booking_status, expires_at";
+    const { data, error } = await supabase
+      .from("appointments")
+      .select("id, profile_id, customer_email, customer_phone, expires_at")
+      .eq("booking_status", "pending")
+      .eq("payment_status", "pending")
+      .not("expires_at", "is", null);
 
-    if (profileId) {
-      const { data } = await supabase
-        .from("appointments")
-        .select(select)
-        .eq("profile_id", profileId)
-        .eq("booking_status", "pending")
-        .eq("payment_status", "pending");
-      (data || []).forEach((row) => row.expires_at && ids.add(row.id));
-    }
+    if (error) throw error;
 
-    const cleanEmail = String(email || "").trim();
-    if (cleanEmail) {
-      const { data } = await supabase
-        .from("appointments")
-        .select(select)
-        .ilike("customer_email", escapeLikeValue(cleanEmail))
-        .eq("booking_status", "pending")
-        .eq("payment_status", "pending");
-      (data || []).forEach((row) => row.expires_at && ids.add(row.id));
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const ids = [];
+
+    for (const row of data || []) {
+      const mine =
+        (holdId && row.id === holdId) ||
+        (profileId && row.profile_id === profileId) ||
+        (cleanEmail &&
+          String(row.customer_email || "").trim().toLowerCase() === cleanEmail) ||
+        phoneMatches(row.customer_phone, phone);
+      if (mine) ids.push(row.id);
     }
 
     for (const id of ids) {
@@ -459,6 +458,7 @@ export async function POST(request) {
       clientStartTimes,
       notes,
       promoCode,
+      releaseHoldId,
     } = body;
 
     if (!name || !phone || !email) {
@@ -613,7 +613,12 @@ export async function POST(request) {
     }
 
     await cancelExpiredPendingBookings();
-    await releaseOwnUnpaidHolds({ profileId, email });
+    await releaseOwnUnpaidHolds({
+      profileId,
+      email,
+      phone,
+      holdId: typeof releaseHoldId === "string" ? releaseHoldId : "",
+    });
 
     for (const checkDate of [...new Set(clientDates)]) {
       const existingForDate = await getBusyForDate(supabase, checkDate);
@@ -929,6 +934,7 @@ export async function POST(request) {
     return Response.json({
       redirectUrl,
       appointmentId,
+      holdExpiresAt: expiresAt,
       serviceTotalAmount,
       discountAmount: serviceDiscountAmount,
       discountedServiceTotal,

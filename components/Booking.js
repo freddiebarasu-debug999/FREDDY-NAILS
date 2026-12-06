@@ -47,6 +47,39 @@ function depositForServices(services, waive) {
 }
 
 const CLIENT_GAP = 5;
+
+// When a client taps pay, the site holds her slot while she pays. We
+// remember that hold on her device so that, if she leaves to check her bank
+// and comes back, her own hold never blocks her or hides her time.
+const HOLD_KEY = "freddynails_unpaid_hold";
+
+function readHoldId() {
+  try {
+    const raw = window.localStorage.getItem(HOLD_KEY);
+    if (!raw) return "";
+    const hold = JSON.parse(raw);
+    if (!hold?.id || Date.now() > Number(hold.expiresAt)) {
+      window.localStorage.removeItem(HOLD_KEY);
+      return "";
+    }
+    return String(hold.id);
+  } catch (e) {
+    return "";
+  }
+}
+
+function saveHold(id, expiresAtIso) {
+  try {
+    const expiresAt = new Date(expiresAtIso).getTime();
+    if (!id || !Number.isFinite(expiresAt)) return;
+    window.localStorage.setItem(
+      HOLD_KEY,
+      JSON.stringify({ id, expiresAt })
+    );
+  } catch (e) {
+    // storage unavailable: the server still matches by account/email/phone
+  }
+}
 const MAX_CLIENTS = 4;
 const WHATSAPP_NUMBER = "27710888897";
 
@@ -1564,7 +1597,11 @@ export default function Booking() {
                   response = await fetch(
                     `/api/availability?date=${encodeURIComponent(
                       date
-                    )}&duration=${duration}`,
+                    )}&duration=${duration}${
+                      readHoldId()
+                        ? `&hold=${encodeURIComponent(readHoldId())}`
+                        : ""
+                    }`,
                     {
                       cache:
                         "no-store",
@@ -2040,6 +2077,9 @@ export default function Booking() {
 
               promoCode:
                 promoCodeToSend,
+
+              releaseHoldId:
+                readHoldId(),
             }),
           }
         );
@@ -2064,6 +2104,11 @@ export default function Booking() {
           "No payment link was returned."
         );
       }
+
+      saveHold(
+        data.appointmentId,
+        data.holdExpiresAt
+      );
 
       window.location.href =
         data.redirectUrl;

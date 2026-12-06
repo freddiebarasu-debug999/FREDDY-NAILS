@@ -48,7 +48,7 @@ const STEPS = [
   },
   {
     title: "Pay your deposit to lock in your slot",
-    text: "Tap Pay Deposit. You are taken to Yoco to pay securely. The standard deposit is R90 per client. Your slot is held for 30 minutes while you pay, so you have time to check your funds. Once paid, your booking is confirmed.",
+    text: "Tap Pay Deposit. You are taken to Yoco to pay securely. The standard deposit is R90 per client. Your slot is held for 45 minutes while you pay, so you have time to check your funds. Once paid, your booking is confirmed.",
   },
 ];
 
