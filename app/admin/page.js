@@ -673,18 +673,13 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#11100f] text-[#f4eee6]">
-      <div className="mx-auto max-w-2xl px-4 py-8">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d6b36a]">Freddy Nails</p>
-            <h1 className="font-serif text-3xl">Owner dashboard</h1>
-          </div>
-          {signedIn && <button onClick={signOut} className="text-sm font-semibold text-[#c9c0b6]">Sign out</button>}
+    <div className="mx-auto max-w-2xl">
+        <div className="mb-6">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d6b36a]">Freddy Nails</p>
+          <h1 className="font-serif text-3xl">Bookings</h1>
         </div>
 
         {!ready && <p className="text-[#c9c0b6]">Loading…</p>}
-        {ready && !signedIn && <SignIn onDone={() => setSignedIn(true)} />}
 
         {ready && signedIn && selected && (
           <Editor booking={selected} onBack={() => setSelected(null)} onChanged={handleChanged} />
@@ -730,7 +725,6 @@ export default function AdminPage() {
             ))}
           </div>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

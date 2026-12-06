@@ -225,19 +225,15 @@ export default function ClientsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#11100f] text-[#f4eee6]">
-      <div className="mx-auto max-w-2xl px-4 py-8">
+    <div>
+      <div className="mx-auto max-w-2xl">
         <div className="mb-6">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d6b36a]">Freddy Nails</p>
           <h1 className="font-serif text-3xl">Clients</h1>
         </div>
 
         {!ready && <p className="text-[#c9c0b6]">Loading…</p>}
-        {ready && !signedIn && (
-          <p className={card}>
-            Please <Link href="/admin" className="font-semibold text-[#d6b36a] underline">sign in on the Bookings page</Link> first, then come back.
-          </p>
-        )}
+        
 
         {ready && signedIn && (
           <div className="space-y-4">
@@ -263,6 +259,6 @@ export default function ClientsPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
