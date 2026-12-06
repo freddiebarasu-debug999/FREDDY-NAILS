@@ -543,21 +543,23 @@ function Editor({ booking, onBack, onChanged }) {
 function BookingCard({ b, onOpen, onOutcome }) {
   const paid = isPaid(b);
   const phone = b.customer_phone;
+  const status = String(b.booking_status || "").toLowerCase();
+  const done = ["completed", "no_show"].includes(status);
   return (
-    <div className={card}>
+    <div className="rounded-2xl border border-[#d6b36a]/15 bg-[#181614] p-4 transition-colors hover:border-[#d6b36a]/35">
       <button onClick={() => onOpen(b)} className="block w-full text-left">
         <div className="flex items-start justify-between gap-2">
-          <p className="flex items-center gap-2 font-semibold">
+          <p className="flex items-center gap-2.5 font-semibold text-[#f4eee6]">
             <span
               title={paid ? "Deposit paid" : "Deposit pending"}
-              className={`inline-block h-2.5 w-2.5 rounded-full ${paid ? "bg-[#6fcf8a]" : "bg-[#e8a53a]"}`}
+              className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${paid ? "bg-[#6fcf8a]" : "bg-[#e8a53a]"}`}
             />
             {b.customer_name}
           </p>
           <p className="text-xs text-[#9f978f]">{b.ref}</p>
         </div>
-        <p className="mt-1 text-sm text-[#c9c0b6]">
-          {niceDate(b.booking_date)} · {b.clients.length > 1 ? `${b.clients.length} clients` : `${b.clients[0]?.start || ""}–${b.clients[0]?.end || ""}`} · {money(bookingTotal(b))}
+        <p className="mt-1.5 text-sm text-[#c9c0b6]">
+          {niceDate(b.booking_date)} · {b.clients.length > 1 ? `${b.clients.length} clients` : `${b.clients[0]?.start || ""}–${b.clients[0]?.end || ""}`} · <span className="font-semibold text-[#d6b36a]">{money(bookingTotal(b))}</span>
         </p>
         {b.clients.map((c) => (
           <p key={c.client_number} className="mt-1 text-xs text-[#9f978f]">
@@ -565,31 +567,29 @@ function BookingCard({ b, onOpen, onOutcome }) {
           </p>
         ))}
         {b.notes && <p className="mt-2 text-xs italic text-[#c9c0b6]">“{b.notes}”</p>}
-        {b.flags.length > 0 && <p className="mt-2 text-xs font-semibold text-[#e8c36a]">⚠ {b.flags.join(" · ")}</p>}
+        {b.flags?.length > 0 && <p className="mt-2 text-xs font-semibold text-[#e8c36a]">⚠ {b.flags.join(" · ")}</p>}
       </button>
 
-      {phone && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-          {phone && (
-            <a
-              className="rounded-lg border border-[#6fcf8a]/50 px-3 py-1.5 text-xs font-bold text-[#6fcf8a]"
-              href={waLink(phone, seeYouText(b))}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              WhatsApp
-            </a>
-          )}
-          {!isCancelled(b) && !(["completed", "no_show"].includes(String(b.booking_status || "").toLowerCase())) && (
-            <div className="ml-auto flex gap-2">
-              <button type="button" onClick={() => onOutcome(b.id, "completed")} className="rounded-lg border border-[#6fcf8a]/40 px-3 py-1.5 text-xs font-bold text-[#6fcf8a]">Completed</button>
-              <button type="button" onClick={() => onOutcome(b.id, "not_completed")} className="rounded-lg border border-[#e39a96]/40 px-3 py-1.5 text-xs font-bold text-[#e39a96]">Not completed</button>
-            </div>
-          )}
-          {b.booking_status === "completed" && <span className="ml-auto text-xs font-bold text-[#6fcf8a]">✓ Completed</span>}
-          {b.booking_status === "no_show" && <span className="ml-auto text-xs font-bold text-[#e39a96]">Not completed</span>}
-        </div>
-      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+        {phone && (
+          <a
+            className="rounded-lg border border-[#6fcf8a]/40 px-3 py-1.5 text-xs font-bold text-[#6fcf8a] transition-colors hover:bg-[#6fcf8a]/10"
+            href={waLink(phone, seeYouText(b))}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            WhatsApp
+          </a>
+        )}
+        {!isCancelled(b) && !done && (
+          <div className="ml-auto flex gap-2">
+            <button type="button" onClick={() => onOutcome(b.id, "completed")} className="rounded-lg border border-[#6fcf8a]/40 px-3 py-1.5 text-xs font-bold text-[#6fcf8a] hover:bg-[#6fcf8a]/10">Done</button>
+            <button type="button" onClick={() => onOutcome(b.id, "not_completed")} className="rounded-lg border border-[#e39a96]/40 px-3 py-1.5 text-xs font-bold text-[#e39a96] hover:bg-[#e39a96]/10">No-show</button>
+          </div>
+        )}
+        {status === "completed" && <span className="ml-auto text-xs font-bold text-[#6fcf8a]">✓ Completed</span>}
+        {status === "no_show" && <span className="ml-auto text-xs font-bold text-[#e39a96]">No-show</span>}
+      </div>
     </div>
   );
 }
@@ -672,59 +672,164 @@ export default function AdminPage() {
     load();
   }
 
+  // Stats for dashboard cards
+  const upcomingCount = bookings.filter((b) => !isCancelled(b)).length;
+  const attentionCount = bookings.filter((b) => !isCancelled(b) && !isPaid(b)).length;
+  const expectedRevenue = bookings
+    .filter((b) => !isCancelled(b))
+    .reduce((sum, b) => sum + bookingTotal(b), 0);
+
   return (
-    <div className="mx-auto max-w-2xl">
-        <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#d6b36a]">Freddy Nails</p>
-          <h1 className="font-serif text-3xl">Bookings</h1>
-        </div>
+    <div className="mx-auto max-w-3xl">
+      {!ready && <p className="text-[#c9c0b6]">Loading…</p>}
 
-        {!ready && <p className="text-[#c9c0b6]">Loading…</p>}
+      {ready && signedIn && selected && (
+        <Editor booking={selected} onBack={() => setSelected(null)} onChanged={handleChanged} />
+      )}
 
-        {ready && signedIn && selected && (
-          <Editor booking={selected} onBack={() => setSelected(null)} onChanged={handleChanged} />
-        )}
+      {ready && signedIn && !selected && (
+        <div className="space-y-5">
+          {/* Header */}
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[0.65rem] font-bold uppercase tracking-[0.22em] text-[#d6b36a]">
+                Owner
+              </p>
+              <h1 className="font-serif text-3xl text-[#f4eee6]">Dashboard</h1>
+            </div>
+            <p className="text-sm text-[#9f978f]">
+              {new Date().toLocaleDateString("en-ZA", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                timeZone: "Africa/Johannesburg",
+              })}
+            </p>
+          </div>
 
-        {ready && signedIn && !selected && (
-          <div className="space-y-4">
-            <input className={input} placeholder="Search name, phone, email or FN- reference" value={q} onChange={(e) => setQ(e.target.value)} />
+          {/* Stat cards */}
+          {!q && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl border border-[#d6b36a]/20 bg-gradient-to-br from-[#d6b36a]/10 to-transparent p-4">
+                <p className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-[#9f978f]">
+                  Today
+                </p>
+                <p className="mt-1 font-serif text-2xl text-[#f4eee6]">{todays.length}</p>
+                <p className="mt-0.5 text-xs text-[#c9c0b6]">
+                  {todays.length === 0 ? "No bookings" : money(todayTotal)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181614] p-4">
+                <p className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-[#9f978f]">
+                  Upcoming
+                </p>
+                <p className="mt-1 font-serif text-2xl text-[#f4eee6]">{upcomingCount}</p>
+                <p className="mt-0.5 text-xs text-[#c9c0b6]">{money(expectedRevenue)}</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181614] p-4">
+                <p className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-[#9f978f]">
+                  Needs attention
+                </p>
+                <p className={`mt-1 font-serif text-2xl ${attentionCount > 0 ? "text-[#e8a53a]" : "text-[#f4eee6]"}`}>
+                  {attentionCount}
+                </p>
+                <p className="mt-0.5 text-xs text-[#c9c0b6]">Unpaid deposits</p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#181614] p-4">
+                <p className="text-[0.65rem] font-bold uppercase tracking-[0.15em] text-[#9f978f]">
+                  Scope
+                </p>
+                <p className="mt-1 font-serif text-lg capitalize text-[#d6b36a]">
+                  {SCOPES.find(([k]) => k === scope)?.[1] || scope}
+                </p>
+                <p className="mt-0.5 text-xs text-[#c9c0b6]">{bookings.length} shown</p>
+              </div>
+            </div>
+          )}
+
+          {/* Search + filters */}
+          <div className="space-y-3">
+            <input
+              className={input}
+              placeholder="Search name, phone, email or FN- reference"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
             {!q && (
               <div className="flex flex-wrap gap-2">
                 {SCOPES.map(([key, label]) => (
-                  <button key={key} onClick={() => setScope(key)} className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${scope === key ? "bg-[#d6b36a] text-[#11100f]" : "border border-white/20 text-[#c9c0b6]"}`}>{label}</button>
+                  <button
+                    key={key}
+                    onClick={() => setScope(key)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors ${
+                      scope === key
+                        ? "bg-[#d6b36a] text-[#11100f]"
+                        : "border border-white/15 text-[#c9c0b6] hover:border-[#d6b36a]/40"
+                    }`}
+                  >
+                    {label}
+                  </button>
                 ))}
               </div>
             )}
+          </div>
 
-            {error && <p className="rounded-lg bg-[#3a1d1d] p-3 text-sm text-[#e39a96]">{error}</p>}
-            {loading && <p className="text-sm text-[#c9c0b6]">Loading bookings…</p>}
-            {!loading && !error && bookings.length === 0 && <p className="text-sm text-[#c9c0b6]">Nothing here.</p>}
+          {error && (
+            <p className="rounded-xl bg-[#3a1d1d] p-3 text-sm text-[#e39a96]">{error}</p>
+          )}
+          {loading && <p className="text-sm text-[#c9c0b6]">Loading bookings…</p>}
+          {!loading && !error && bookings.length === 0 && (
+            <p className="rounded-2xl border border-white/10 bg-[#181614] p-6 text-center text-sm text-[#c9c0b6]">
+              Nothing here.
+            </p>
+          )}
 
-            {showToday && !loading && !error && (
-              <div className="rounded-xl border border-[#d6b36a]/50 bg-[#1d1a14] p-3">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#d6b36a]">Today</p>
-                <p className="mt-1 font-serif text-xl">
-                  {todays.length === 0
-                    ? "No bookings today"
-                    : `${todays.length} booking${todays.length > 1 ? "s" : ""}, ${money(todayTotal)} expected`}
-                </p>
-                <div className="mt-3 space-y-3">
+          {/* Today section */}
+          {showToday && !loading && !error && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[#d6b36a]">
+                    Today&apos;s schedule
+                  </p>
+                  <p className="mt-0.5 text-sm text-[#c9c0b6]">
+                    {todays.length === 0
+                      ? "Free day"
+                      : `${todays.length} booking${todays.length > 1 ? "s" : ""} · ${money(todayTotal)} expected`}
+                  </p>
+                </div>
+              </div>
+              {todays.length > 0 ? (
+                <div className="space-y-3">
                   {todays.map((b) => (
                     <BookingCard key={b.id} b={b} onOpen={setSelected} onOutcome={markOutcome} />
                   ))}
                 </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-white/10 bg-[#141210] px-4 py-8 text-center text-sm text-[#9f978f]">
+                  No bookings scheduled for today
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Coming up / rest */}
+          {!loading && !error && rest.length > 0 && (
+            <section className="space-y-3">
+              {showToday && (
+                <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[#9f978f]">
+                  Coming up
+                </p>
+              )}
+              <div className="space-y-3">
+                {rest.map((b) => (
+                  <BookingCard key={b.id} b={b} onOpen={setSelected} onOutcome={markOutcome} />
+                ))}
               </div>
-            )}
-
-            {showToday && rest.length > 0 && (
-              <p className="pt-1 text-xs font-bold uppercase tracking-[0.2em] text-[#9f978f]">Coming up</p>
-            )}
-
-            {rest.map((b) => (
-              <BookingCard key={b.id} b={b} onOpen={setSelected} onOutcome={markOutcome} />
-            ))}
-          </div>
-        )}
+            </section>
+          )}
+        </div>
+      )}
     </div>
   );
 }
