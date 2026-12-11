@@ -124,7 +124,11 @@ export async function POST(request) {
         const a = computed[i];
         const b = computed[j];
         if (a.date === b.date && clashesWithBuffer(a.startMin, a.endMin, [{ start: b.startMin, end: b.endMin }])) {
-          warnings.push(`Client ${a.number} and Client ${b.number} overlap or are less than ${BUFFER_MINUTES} minutes apart.`);
+          warnings.push(
+            BUFFER_MINUTES > 0
+              ? `Client ${a.number} and Client ${b.number} overlap or are less than ${BUFFER_MINUTES} minutes apart.`
+              : `Client ${a.number} and Client ${b.number} overlap.`
+          );
         }
       }
     }

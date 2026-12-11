@@ -601,10 +601,15 @@ export async function POST(request) {
       if (clientDates[clientIndex] === clientDates[clientIndex - 1]) {
         const previousEnd = timeToMinutes(clientEndTimes[clientIndex - 1]);
         const currentStart = timeToMinutes(clientStartTimes[clientIndex]);
+        // With BUFFER_MINUTES = 0, only true overlap is blocked (back-to-back is fine).
         if (currentStart < previousEnd + BUFFER_MINUTES) {
+          const gapMsg =
+            BUFFER_MINUTES > 0
+              ? `must start at least ${BUFFER_MINUTES} minutes after`
+              : `cannot overlap — must start at or after`;
           return Response.json(
             {
-              error: `${clientLabel(clientIndex)} must start at least ${BUFFER_MINUTES} minutes after ${clientLabel(clientIndex - 1)} finishes when they are booked on the same date.`,
+              error: `${clientLabel(clientIndex)} ${gapMsg} ${clientLabel(clientIndex - 1)} finishes when they are booked on the same date.`,
             },
             { status: 400 }
           );
@@ -799,7 +804,16 @@ export async function POST(request) {
           { status: 409 }
         );
       }
-      return Response.json({ error: "Unable to reserve the booking." }, { status: 500 });
+      const detail =
+        appointmentError.message ||
+        appointmentError.details ||
+        appointmentError.hint ||
+        appointmentError.code ||
+        "unknown";
+      return Response.json(
+        { error: "Unable to reserve the booking.", detail: String(detail) },
+        { status: 500 }
+      );
     }
 
     appointmentId = appointment.id;
@@ -829,7 +843,19 @@ export async function POST(request) {
     if (clientInsertError) {
       console.error("Client appointment insert error:", clientInsertError);
       await cancelAppointment(appointmentId);
-      return Response.json({ error: "Unable to reserve all client appointment times." }, { status: 500 });
+      const detail =
+        clientInsertError.message ||
+        clientInsertError.details ||
+        clientInsertError.hint ||
+        clientInsertError.code ||
+        "unknown";
+      return Response.json(
+        {
+          error: "Unable to reserve all client appointment times.",
+          detail: String(detail),
+        },
+        { status: 500 }
+      );
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;

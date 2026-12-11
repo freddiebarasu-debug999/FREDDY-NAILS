@@ -175,8 +175,13 @@ export async function GET(request) {
     if (q || scope === "all") {
       query = query.order("booking_date", { ascending: false }).limit(400);
     } else if (scope === "cancelled") {
-      query = query.eq("booking_status", "cancelled").order("booking_date", { ascending: false }).limit(100);
+      // Both spellings so every cancelled booking shows under Cancelled.
+      query = query
+        .in("booking_status", ["cancelled", "canceled"])
+        .order("booking_date", { ascending: false })
+        .limit(150);
     } else {
+      // Upcoming includes free-set codes (confirmed, R0 deposit).
       query = query
         .gte("booking_date", today)
         .in("booking_status", ["pending", "confirmed"])
@@ -316,7 +321,11 @@ async function actionSave(supabase, body) {
       const b = computed[j];
       if (a.date !== b.date) continue;
       if (clashesWithBuffer(a.startMin, a.endMin, [{ start: b.startMin, end: b.endMin }])) {
-        warnings.push(`Client ${a.client_number} and Client ${b.client_number} overlap or are less than ${BUFFER_MINUTES} minutes apart.`);
+        warnings.push(
+          BUFFER_MINUTES > 0
+            ? `Client ${a.client_number} and Client ${b.client_number} overlap or are less than ${BUFFER_MINUTES} minutes apart.`
+            : `Client ${a.client_number} and Client ${b.client_number} overlap.`
+        );
       }
     }
   }

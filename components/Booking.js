@@ -46,7 +46,7 @@ function depositForServices(services, waive) {
   return DEPOSIT_PER_CLIENT;
 }
 
-const CLIENT_GAP = 5;
+const CLIENT_GAP = BUFFER_MINUTES; // back-to-back when BUFFER_MINUTES is 0
 
 // When a client taps pay, the site holds her slot while she pays. We
 // remember that hold on her device so that, if she leaves to check her bank
@@ -1996,7 +1996,9 @@ export default function Booking() {
             CLIENT_GAP
         ) {
           setError(
-            `${getClientLabel(clientIndex)} needs to start at least ${BUFFER_MINUTES} minutes after ${getClientLabel(clientIndex - 1)} finishes when booked on the same date.`
+            BUFFER_MINUTES > 0
+              ? `${getClientLabel(clientIndex)} needs to start at least ${BUFFER_MINUTES} minutes after ${getClientLabel(clientIndex - 1)} finishes when booked on the same date.`
+              : `${getClientLabel(clientIndex)} cannot overlap ${getClientLabel(clientIndex - 1)} — start at or after they finish when booked on the same date.`
           );
 
           return;
@@ -3070,10 +3072,9 @@ export default function Booking() {
                         ] && (
                           <p className="text-xs text-[#9f978f] italic mt-3">
                             Same-day clients
-                            are automatically
-                            scheduled with a
-                            {BUFFER_MINUTES}-minute gap
-                            between
+                            are scheduled
+                            back-to-back with
+                            no gap between
                             appointments.
                           </p>
                         )}

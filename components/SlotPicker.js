@@ -270,7 +270,7 @@ export default function SlotPicker({
 
       {duration > 0 && (
         <p className="mt-4 rounded-lg border border-[#d6b36a]/20 bg-[#d6b36a]/[0.06] px-3 py-3 text-xs leading-relaxed text-[#c9c0b6]">
-          Times are checked against all your selected services ({duration} minutes total), plus a 5-minute gap after each existing appointment before the next client can book. Back-to-back bookings are allowed with that 5-minute gap. Grey struck-through times are unavailable for this combination — it does not always mean the whole day is fully booked. Try a different date or a shorter service combination, or split services into separate appointments.
+          Times are checked against all your selected services ({duration} minutes total). Slots are back-to-back with no gap between appointments. Grey struck-through times are unavailable for this combination — it does not always mean the whole day is fully booked. Try a different date or a shorter service combination, or split services into separate appointments.
         </p>
       )}
 

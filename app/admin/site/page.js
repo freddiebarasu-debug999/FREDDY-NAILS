@@ -73,7 +73,7 @@ export default function SitePage() {
   const [timeForm, setTimeForm] = useState({
     date: "",
     start: "10:00",
-    end: "18:30",
+    end: "20:30",
     reason: "",
   });
 
@@ -185,7 +185,7 @@ export default function SitePage() {
             ? ` ${data.affectedBookings} existing booking${data.affectedBookings > 1 ? "s overlap" : " overlaps"} that window — see below.`
             : "")
       );
-      setTimeForm({ date: "", start: "10:00", end: "18:30", reason: "" });
+      setTimeForm({ date: "", start: "10:00", end: "20:30", reason: "" });
       await load();
     } catch (e) {
       setError(e.message);
@@ -285,7 +285,7 @@ export default function SitePage() {
                 Block specific times
               </p>
               <p className="text-xs text-[#9f978f]">
-                Use this when you&apos;re only free for part of the day (e.g. available 7:30–10:00, then
+                Use this when you&apos;re only free for part of the day (e.g. available 5:30–10:00, then
                 out for an event). Clients will see those times greyed out.
               </p>
               {!blocksReady && (
