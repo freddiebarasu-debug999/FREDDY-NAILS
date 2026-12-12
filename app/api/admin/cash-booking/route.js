@@ -115,8 +115,8 @@ export async function POST(request) {
     for (const c of computed) {
       if (new Date(c.date + "T00:00:00Z").getUTCDay() === 0) warnings.push(`Client ${c.number} is on a Sunday (closed).`);
       if (await isClosedDate(supabase, c.date)) warnings.push(`Client ${c.number} is on a day you marked as closed (${c.date}).`);
-      if (c.startMin < OPEN_MINUTES || c.endMin > CLOSE_MINUTES) {
-        warnings.push(`Client ${c.number} is outside opening hours (${fromMin(OPEN_MINUTES)}–${fromMin(CLOSE_MINUTES)}).`);
+      if (c.startMin < OPEN_MINUTES || c.startMin > CLOSE_MINUTES) {
+        warnings.push(`Client ${c.number} starts outside booking hours (${fromMin(OPEN_MINUTES)}–${fromMin(CLOSE_MINUTES)}).`);
       }
     }
     for (let i = 0; i < computed.length; i++) {
@@ -124,11 +124,7 @@ export async function POST(request) {
         const a = computed[i];
         const b = computed[j];
         if (a.date === b.date && clashesWithBuffer(a.startMin, a.endMin, [{ start: b.startMin, end: b.endMin }])) {
-          warnings.push(
-            BUFFER_MINUTES > 0
-              ? `Client ${a.number} and Client ${b.number} overlap or are less than ${BUFFER_MINUTES} minutes apart.`
-              : `Client ${a.number} and Client ${b.number} overlap.`
-          );
+          warnings.push(`Client ${a.number} and Client ${b.number} overlap.`);
         }
       }
     }

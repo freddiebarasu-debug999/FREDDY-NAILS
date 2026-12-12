@@ -555,6 +555,16 @@ function BookingCard({ b, onOpen, onOutcome }) {
               className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${paid ? "bg-[#6fcf8a]" : "bg-[#e8a53a]"}`}
             />
             {b.customer_name}
+            {(/^FNFREE/i.test(String(b.promo_code || "")) || /FREE SET/i.test(String(b.notes || ""))) && (
+              <span className="rounded-full border border-[#6fcf8a]/40 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wide text-[#6fcf8a]">
+                Free set
+              </span>
+            )}
+            {isCancelled(b) && (
+              <span className="rounded-full border border-[#e39a96]/50 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wide text-[#e39a96]">
+                {["paid", "refunded"].includes(String(b.payment_status || "").toLowerCase()) ? "Cancelled" : "Not paid"}
+              </span>
+            )}
           </p>
           <p className="text-xs text-[#9f978f]">{b.ref}</p>
         </div>
@@ -600,7 +610,9 @@ const SCOPES = [
   ["upcoming", "Upcoming"],
   ["attention", "Needs attention"],
   ["all", "All"],
+  ["free", "Free sets"],
   ["cancelled", "Cancelled"],
+  ["unpaid", "Payment not completed"],
 ];
 
 export default function AdminPage() {
@@ -751,7 +763,7 @@ export default function AdminPage() {
           <div className="space-y-3">
             <input
               className={input}
-              placeholder="Search name, phone, email or FN- reference"
+              placeholder="Search name, phone, email, FN- reference or promo code"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />

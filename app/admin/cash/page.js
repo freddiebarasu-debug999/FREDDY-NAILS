@@ -37,7 +37,7 @@ const ghostBtn =
   "rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-[#f4eee6] disabled:opacity-50";
 
 const TIMES = [];
-for (let m = OPEN_MINUTES; m <= CLOSE_MINUTES - 15; m += 15) {
+for (let m = OPEN_MINUTES; m <= CLOSE_MINUTES; m += 15) {
   TIMES.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
 }
 

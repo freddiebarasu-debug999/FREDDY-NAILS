@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const APPT_FIELDS =
-  "id, customer_name, customer_phone, customer_email, service_name, client_count, booking_date, start_time, end_time, duration_minutes, notes, deposit_amount, payment_status, booking_status, google_event_id, created_at";
+  "id, customer_name, customer_phone, customer_email, service_name, client_count, booking_date, start_time, end_time, duration_minutes, notes, deposit_amount, payment_status, booking_status, google_event_id, promo_code, created_at";
 const CLIENT_FIELDS =
   "appointment_id, client_number, service_name, booking_date, start_time, end_time, duration_minutes, booking_status";
 
@@ -174,14 +174,22 @@ export async function GET(request) {
     let query = supabase.from("appointments").select(APPT_FIELDS);
     if (q || scope === "all") {
       query = query.order("booking_date", { ascending: false }).limit(400);
-    } else if (scope === "cancelled") {
-      // Both spellings so every cancelled booking shows under Cancelled.
+    } else if (scope === "cancelled" || scope === "unpaid") {
+      // Both spellings. "Cancelled" = a booking that was paid for and then
+      // cancelled. "Payment not completed" = a hold that was never paid and
+      // was released automatically.
       query = query
         .in("booking_status", ["cancelled", "canceled"])
         .order("booking_date", { ascending: false })
-        .limit(150);
+        .limit(300);
+    } else if (scope === "free") {
+      // Free-set bookings (codes starting FNFREE), newest dates first.
+      query = query
+        .ilike("promo_code", "FNFREE%")
+        .not("booking_status", "in", "(cancelled,canceled)")
+        .order("booking_date", { ascending: false })
+        .limit(200);
     } else {
-      // Upcoming includes free-set codes (confirmed, R0 deposit).
       query = query
         .gte("booking_date", today)
         .in("booking_status", ["pending", "confirmed"])
@@ -197,13 +205,17 @@ export async function GET(request) {
 
     if (q) {
       rows = rows.filter((b) =>
-        [b.customer_name, b.customer_phone, b.customer_email, b.ref, b.id]
+        [b.customer_name, b.customer_phone, b.customer_email, b.ref, b.id, b.notes, b.promo_code]
           .join(" ")
           .toLowerCase()
           .includes(q)
       );
     }
     if (scope === "attention" && !q) rows = rows.filter((b) => b.flags.length);
+    if ((scope === "cancelled" || scope === "unpaid") && !q) {
+      const wasPaid = (b) => ["paid", "refunded"].includes(String(b.payment_status || "").toLowerCase());
+      rows = rows.filter((b) => (scope === "cancelled" ? wasPaid(b) : !wasPaid(b)));
+    }
 
     return json({ bookings: rows.slice(0, 150), today });
   } catch (error) {
@@ -311,8 +323,8 @@ async function actionSave(supabase, body) {
     const conflict = findPrimaryConflict(c.services);
     if (conflict) warnings.push(`Client ${c.client_number} has two ${conflict.label} services.`);
     if (new Date(c.date + "T00:00:00Z").getUTCDay() === 0) warnings.push(`Client ${c.client_number} is on a Sunday (closed).`);
-    if (c.startMin < OPEN_MINUTES || c.endMin > CLOSE_MINUTES) {
-      warnings.push(`Client ${c.client_number} is outside opening hours (${fromMin(OPEN_MINUTES)}–${fromMin(CLOSE_MINUTES)}).`);
+    if (c.startMin < OPEN_MINUTES || c.startMin > CLOSE_MINUTES) {
+      warnings.push(`Client ${c.client_number} starts outside booking hours (${fromMin(OPEN_MINUTES)}–${fromMin(CLOSE_MINUTES)}).`);
     }
   }
   for (let i = 0; i < computed.length; i++) {
@@ -321,11 +333,7 @@ async function actionSave(supabase, body) {
       const b = computed[j];
       if (a.date !== b.date) continue;
       if (clashesWithBuffer(a.startMin, a.endMin, [{ start: b.startMin, end: b.endMin }])) {
-        warnings.push(
-          BUFFER_MINUTES > 0
-            ? `Client ${a.client_number} and Client ${b.client_number} overlap or are less than ${BUFFER_MINUTES} minutes apart.`
-            : `Client ${a.client_number} and Client ${b.client_number} overlap.`
-        );
+        warnings.push(`Client ${a.client_number} and Client ${b.client_number} overlap.`);
       }
     }
   }
