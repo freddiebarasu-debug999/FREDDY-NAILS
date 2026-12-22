@@ -171,6 +171,7 @@ export default function SplashScreen() {
         <span className="splash-ring" />
         <span className="splash-ring second" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
+        <span className="season-badge" aria-hidden="true" />
         <img
           className="splash-logo"
           src="/icon-192.png"

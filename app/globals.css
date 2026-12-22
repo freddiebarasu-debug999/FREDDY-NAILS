@@ -220,3 +220,14 @@ select optgroup {
   background-color: #181614;
   color: #f4eee6;
 }
+
+/* Festive decorations on logos (dates are in lib/season.js) */
+.season-badge{display:none;position:absolute;top:-22%;right:-20%;width:62%;height:62%;pointer-events:none;z-index:5;background:center/contain no-repeat}
+html[data-season="christmas"] .season-badge{display:block;background-image:url(/season/christmas.svg)}
+html[data-season="newyear"] .season-badge{display:block;background-image:url(/season/newyear.svg)}
+html[data-season="valentine"] .season-badge{display:block;background-image:url(/season/valentine.svg)}
+html[data-season="easter"] .season-badge{display:block;background-image:url(/season/easter.svg)}
+html[data-season="mothers"] .season-badge{display:block;background-image:url(/season/mothers.svg)}
+html[data-season="womens"] .season-badge{display:block;background-image:url(/season/womens.svg)}
+html[data-season="heritage"] .season-badge{display:block;background-image:url(/season/heritage.svg)}
+html[data-season="christmas"] #app-splash{background:#8f1406 !important}

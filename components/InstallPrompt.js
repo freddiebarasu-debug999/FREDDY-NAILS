@@ -103,13 +103,16 @@ export default function InstallPrompt() {
       </button>
 
       <div className="flex items-center gap-3 pr-6">
-        <img
+        <span className="relative flex shrink-0">
+<img
           src="/icon-192.png"
           alt=""
           width={44}
           height={44}
           className="h-11 w-11 rounded-xl"
         />
+<span className="season-badge" aria-hidden="true" />
+</span>
         <div>
           <p className="font-serif text-base leading-tight text-gold-bright">
             Get the Freddy Nails app

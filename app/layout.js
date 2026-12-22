@@ -1,3 +1,4 @@
+import { seasonScript } from "@/lib/season";
 import "./globals.css";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import InstallPrompt from "@/components/InstallPrompt";
@@ -150,6 +151,7 @@ export default function RootLayout({ children }) {
               'try{if(sessionStorage.getItem("fn_splash")){document.documentElement.setAttribute("data-splash","off")}else{sessionStorage.setItem("fn_splash","1")}}catch(e){}',
           }}
         />
+        <script dangerouslySetInnerHTML={{ __html: seasonScript }} />
         <SplashScreen />
         <div className="ambient-orb ambient-orb-1" aria-hidden="true" />
         <div className="ambient-orb ambient-orb-2" aria-hidden="true" />

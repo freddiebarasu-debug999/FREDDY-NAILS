@@ -152,7 +152,8 @@ export default function Header() {
 
           {/* LOGO AND BRAND */}
           <div className="flex items-center gap-3">
-            <button
+            <span className="relative flex shrink-0">
+<button
               type="button"
               onClick={openGuide}
               aria-label="Open site guide — what each page is for"
@@ -169,6 +170,8 @@ export default function Header() {
 
               <span className="pointer-events-none absolute inset-0 rounded-full ring-0 transition-all duration-300 group-hover:ring-2 group-hover:ring-[#d6b36a]/40" />
             </button>
+<span className="season-badge" aria-hidden="true" />
+</span>
 
             <a
               href="/"
@@ -406,7 +409,8 @@ export default function Header() {
             {/* MODAL HEADER */}
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#d6b36a]/15 bg-[#141210]/95 px-5 py-4 backdrop-blur-md">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d6b36a]/50">
+                <span className="relative flex shrink-0">
+<span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#d6b36a]/50">
                   <img
                     src="/freddy-nails-logo-sm.webp"
                     alt=""
@@ -417,6 +421,8 @@ export default function Header() {
                     className="h-full w-full object-cover"
                   />
                 </span>
+<span className="season-badge" aria-hidden="true" />
+</span>
 
                 <div className="min-w-0">
                   <p className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-[#d6b36a]">
