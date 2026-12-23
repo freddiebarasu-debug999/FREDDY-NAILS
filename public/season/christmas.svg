@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 100 100"><path d="M14 68C20 36 40 14 62 18C78 21 86 36 88 56L68 50L72 68Z" fill="#c8161d"/><path d="M40 30C52 20 70 22 80 36C68 30 52 32 40 46Z" fill="#e53935"/><rect x="8" y="62" width="70" height="18" rx="9" fill="#fff" transform="rotate(-6 43 71)"/><circle cx="87" cy="60" r="10" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Soft shadow under hat -->
+  <ellipse cx="58" cy="78" rx="34" ry="6" fill="rgba(0,0,0,0.18)"/>
+  <!-- Hat body (tilted classic Santa) -->
+  <path d="M28 72
+           C30 42, 48 22, 72 26
+           C92 30, 102 48, 98 68
+           L78 62
+           C80 48, 70 38, 54 40
+           C42 42, 34 54, 34 68
+           Z" fill="#d32f2f"/>
+  <!-- Hat highlight -->
+  <path d="M42 48
+           C52 34, 72 32, 86 44
+           C78 36, 62 36, 48 46
+           Z" fill="#ef5350" opacity="0.9"/>
+  <!-- White fur brim -->
+  <path d="M22 66
+           C24 58, 36 54, 52 54
+           C72 54, 90 60, 96 70
+           C98 76, 92 82, 80 82
+           L34 82
+           C24 82, 20 74, 22 66
+           Z" fill="#ffffff"/>
+  <!-- Brim soft edge -->
+  <path d="M26 68 C36 60, 70 60, 92 70 C88 74, 70 76, 40 76 C30 76, 26 72, 26 68Z" fill="#f5f5f5" opacity="0.55"/>
+  <!-- Pom pom -->
+  <circle cx="98" cy="64" r="11" fill="#ffffff"/>
+  <circle cx="95" cy="61" r="3.5" fill="#ffffff" opacity="0.7"/>
+</svg>
