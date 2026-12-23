@@ -237,12 +237,11 @@ select optgroup {
 }
 html[data-season="christmas"] .season-badge{
   display:block;
-  background-image:url(/season/christmas.svg);
-  top:-16%;
-  right:-8%;
-  width:48%;
-  height:48%;
-  transform:rotate(8deg);
+  background-image:url(/season/christmas.svg?v=3);
+  top:-23%;
+  right:-20%;
+  width:80%;
+  height:80%;
 }
 html[data-season="newyear"] .season-badge{display:block;background-image:url(/season/newyear.svg)}
 html[data-season="valentine"] .season-badge{display:block;background-image:url(/season/valentine.svg)}

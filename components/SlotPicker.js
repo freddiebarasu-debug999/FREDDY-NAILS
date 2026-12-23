@@ -1,5 +1,6 @@
 "use client";
 
+import InfoTip from "@/components/InfoTip";
 import { useEffect, useState } from "react";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -257,26 +258,24 @@ export default function SlotPicker({
           <span className="h-[3px] w-4 rounded-full bg-[#3fae5f]" /> Available
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-[3px] w-4 rounded-full bg-[#d9534f]" /> No suitable slots for selected services
+          <span className="h-[3px] w-4 rounded-full bg-[#d9534f]" /> Full
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="line-through text-[#5c5650]">10:00 am</span> Booked / unavailable
+          <span className="line-through text-[#5c5650]">10:00 am</span> Unavailable
         </span>
         {monthLoading && <span className="italic">Checking the calendar…</span>}
         {!duration && (
-          <span className="italic">Choose your service to see which days are free.</span>
+          <span className="italic">Pick a service first.</span>
         )}
       </div>
 
       {duration > 0 && (
-        <p className="mt-4 rounded-lg border border-[#d6b36a]/20 bg-[#d6b36a]/[0.06] px-3 py-3 text-xs leading-relaxed text-[#c9c0b6]">
-          Times are checked against all your selected services ({duration} minutes total), and appointments can run back to back. Grey struck-through times are unavailable for this combination — it does not always mean the whole day is fully booked. Try a different date or a shorter service combination, or split services into separate appointments.
-        </p>
+        <InfoTip label="About times">Times shown fit all your services ({duration} min). Crossed-out times aren’t available. Try another day or fewer services.</InfoTip>
       )}
 
       <div className="mt-5 border-t border-white/[0.08] pt-4">
         {!date ? (
-          <p className="text-sm text-[#9f978f]">Choose a day to see the available times.</p>
+          <p className="text-sm text-[#9f978f]">Pick a day.</p>
         ) : (
           <>
             <p className="text-sm font-semibold text-[#f4eee6]">
@@ -288,13 +287,13 @@ export default function SlotPicker({
               <p className="mt-3 text-sm italic text-[#9f978f]">Checking availability…</p>
             ) : slotList.length === 0 ? (
               <p className="mt-3 text-sm italic text-[#9f978f]">
-                No start times fit your selected {duration}-minute appointment on this date. The day may still have shorter openings. Try a shorter service combination or choose another date.
+                No times on this day. Please pick another.
               </p>
             ) : (
               <div className="mt-3 space-y-4">
                 {availableCount === 0 && (
                   <p className="text-sm italic text-[#9f978f]">
-                    All times for this combination are booked or unavailable — they are shown struck through below. Try a shorter combination or another date.
+                    Fully booked. Please pick another day.
                   </p>
                 )}
                 {morning.length > 0 && (

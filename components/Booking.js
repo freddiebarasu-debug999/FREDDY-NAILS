@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import SlotPicker from "@/components/SlotPicker";
+import InfoTip from "@/components/InfoTip";
 import NailShapeIcon from "@/components/NailShapeIcon";
 import {
   clashesWithOtherServices,
@@ -2519,13 +2520,9 @@ export default function Booking() {
 
         <div className="mt-5 h-px w-16 bg-gold/60" />
 
-        <p className="text-[#c9c0b6] leading-relaxed text-[0.94rem] mt-5 max-w-[650px]">
-          Book your own appointment or bring friends and family. Choose each person’s services and time below.
-        </p>
+        <p className="text-[#c9c0b6] text-[0.94rem] mt-5">Book for yourself or a group.</p>
 
-        <p className="text-xs leading-relaxed text-[#9f978f] mt-3 max-w-[650px]">
-          You can include friends and family without creating accounts for them. They can sign up for their own Freddy Nails account separately.
-        </p>
+        <InfoTip label="Booking for others?">Friends and family don’t need their own account.</InfoTip>
 
         {loggedIn &&
           accountLoaded && (
