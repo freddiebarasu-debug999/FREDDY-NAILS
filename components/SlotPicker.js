@@ -1,6 +1,5 @@
 "use client";
 
-import InfoTip from "@/components/InfoTip";
 import { useEffect, useState } from "react";
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -150,12 +149,12 @@ export default function SlotPicker({
           if (available) onTime(t);
         }}
         className={
-          "rounded-md border px-2 py-2.5 text-xs font-semibold transition-all duration-150 " +
+          "min-h-[44px] rounded-xl border px-1 py-2.5 text-xs font-semibold transition-all duration-150 " +
           (!available
-            ? "cursor-not-allowed border-white/[0.06] bg-[#12110f] text-[#5c5650] line-through opacity-60"
+            ? "cursor-not-allowed border-[#4a4a4a] bg-[#2a2a2a] text-[#9d9d9d] line-through"
             : selected
               ? "border-[#d6b36a] bg-[#d6b36a] text-[#11100f] active:scale-95"
-              : "border-[#3fae5f]/40 bg-[#3fae5f]/10 text-[#8fdfa8] hover:border-[#3fae5f]/70 hover:bg-[#3fae5f]/20 active:scale-95")
+              : "border-[#6fbf73] bg-[#14281a] text-[#8fdfa8] hover:border-[#3fae5f]/70 hover:bg-[#3fae5f]/20 active:scale-95")
         }
       >
         {prettyTime(t)}
@@ -270,7 +269,9 @@ export default function SlotPicker({
       </div>
 
       {duration > 0 && (
-        <InfoTip label="About times">Times shown fit all your services ({duration} min). Crossed-out times aren’t available. Try another day or fewer services.</InfoTip>
+        <p className="mt-3 text-center text-sm text-[#d6b36a]">
+          Total: <b>{duration} min</b> ({Math.floor(duration / 60)} h {duration % 60} min)
+        </p>
       )}
 
       <div className="mt-5 border-t border-white/[0.08] pt-4">
@@ -301,7 +302,7 @@ export default function SlotPicker({
                     <p className="mb-2 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[#d6b36a]">
                       Morning
                     </p>
-                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">{morning.map(slotButton)}</div>
+                    <div className="grid grid-cols-4 gap-2 md:grid-cols-6">{morning.map(slotButton)}</div>
                   </div>
                 )}
                 {afternoon.length > 0 && (
@@ -309,12 +310,18 @@ export default function SlotPicker({
                     <p className="mb-2 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[#d6b36a]">
                       Afternoon
                     </p>
-                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">{afternoon.map(slotButton)}</div>
+                    <div className="grid grid-cols-4 gap-2 md:grid-cols-6">{afternoon.map(slotButton)}</div>
                   </div>
                 )}
               </div>
             )}
           </>
+        )}
+        {duration > 0 && date && (
+          <p className="mt-4 flex items-center gap-3 rounded-xl bg-[#221c18] px-3 py-3 text-xs leading-relaxed text-[#e8d8cc]">
+            <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#d6b36a] font-serif italic text-[#d6b36a]">i</span>
+            Grey times are unavailable for your services. The day may not be fully booked.
+          </p>
         )}
       </div>
     </div>
